@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shelter Donation Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        /* Define a professional color scheme */
+        :root {
+            --background-color: #f9fafb;
+            --text-color: #333;
+            --button-background: #4a90e2;
+            --button-hover: #357abd;
+            --container-background: #ffffff;
+            --border-color: #e1e4e8;
+            --heading-color: #1f2937;
+            --input-background: #f0f2f5;
+        }
+
+        /* General body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(180deg,rgb(198, 50, 50),orange);
+            background: url(building.png);
+        }
+
+        header {
+            padding: 8px;
+            text-align: center;
+            background-color: var(--container-background);
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--heading-color);
+        }
+        h2{
+            color: white;
+        }
+    
+
+        #map {
+            height: 500px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .container {
+            width: 80%;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 25px;
+            border-radius: 8px;
+            background-color: var(--container-background);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+        }
+
+        form {
+            margin: 20px 0;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 15px 0 5px;
+            color: white;
+        }
+
+        input[type="text"], input[type="submit"] {
+            width: 100%;
+            padding: 12px;
+            margin-top: 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--input-background);
+            color: var(--text-color);
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--button-background);
+            outline: none;
+        }
+
+        input[type="submit"] {
+            background-color: var(--button-background);
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s ease;
+        }
+
+        input[type="submit"]:hover {
+            background-color: var(--button-hover);
+        }
+
+        /* Button styling */
+        #findFoodBtn {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background-color: var(--button-background);
+            color: white;
+            font-weight: bold;
+            width: 100%;
+            text-align: center;
+            margin-top: 20px;
+            transition: background-color 0.3s ease;
+        }
+
+        #findFoodBtn:hover {
+            background-color: var(--button-hover);
+        }
+        #c{
+            backdrop-filter: blur(5px);
+            background: transparent;
+        }
+        #findShelterBtn{
+            background-color: var(--button-background);
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s ease;
+        
+
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Donation Platform</h1>
+    </header>
+    <div class="container" id="c">
+        <h2>Add a Donation</h2>
+        <form method="POST" action="submit_donation.php" id="donationForm">
+            <label for="donor_name">Donor Name:</label>
+            <input type="text" id="donor_name" name="donor_name" required>
+
+            <label for="shelter">Shelter Type:</label>
+            <input type="text" id="shelter" name="shelter" required>
+
+            <label for="location">Location:</label>
+            <input type="text" id="location" name="location" required>
+
+            <input type="hidden" id="latitude" name="latitude">
+            <input type="hidden" id="longitude" name="longitude">
+
+            <input type="submit" value="Submit Donation">
+        </form>
+
+        <!-- Button to find available shelter -->
+        <button id="findShelterBtn">Find Available Shelter</button>
+
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // Initialize the map
+        var map = L.map('map').setView([51.505, -0.09], 13);
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Marker for the selected location
+        var marker = L.marker([51.505, -0.09]).addTo(map)
+            .bindPopup('A donation can be made here!')
+            .openPopup();
+
+        // Function to get latitude and longitude from location input
+        // Function to get latitude and longitude from location input
+        // Function to get latitude and longitude from location input
+document.getElementById('location').addEventListener('blur', function() {
+    var location = this.value;  // Get the location entered by the user
+
+    // Fetch geolocation data from OpenStreetMap Nominatim API
+    fetch('https://nominatim.openstreetmap.org/search?q=${location}&format=json&limit=1')
+        .then(function(response) {
+            return response.json();
+        })
+        .then(function(data) {
+            if (data && data.length > 0) {
+                var lat = data[0].lat;  // Get latitude
+                var lon = data[0].lon;  // Get longitude
+
+                // Set the latitude and longitude values in hidden inputs
+                document.getElementById('latitude').value = lat;
+                document.getElementById('longitude').value = lon;
+
+                // Move the marker to the new coordinates and update the popup
+                marker.setLatLng([lat, lon])
+                    .bindPopup('${location}')
+                    .openPopup();
+
+                // Center the map on the new location
+                map.setView([lat, lon], 13);
+            } else {
+                alert("Location not found!");
+            }
+        })
+        .catch(function(error) {
+            console.error('Error fetching location:', error);
+});
+});
+document.getElementById('findFoodBtn').addEventListener('click', function() {
+            fetch('get_donations.php')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        data.forEach(donation => {
+                            var lat = donation.latitude;
+                            var lon = donation.longitude;
+                            var food = donation.food;
+                            var donor = donation.donor_name;
+                            var loc = donation.location;
+
+                            L.marker([lat, lon]).addTo(map)
+                                .bindPopup('<b>${donor}</b><br>Shelter: ${food}<br>Location: ${loc}')
+                                .openPopup();
+                        });
+                    } else {
+                        alert("No shelters available.");
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching donations:', error);
+                });
+        });
+        
+    </script>
+</body>
+</html>
+
+
